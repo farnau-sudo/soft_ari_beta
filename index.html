@@ -469,6 +469,28 @@ html:has(#matchModeScreen.active),body:has(#matchModeScreen.active){overflow:hid
 .flt-row:last-child{border-bottom:0}
 .flt-row input{width:20px;height:20px;padding:0;margin:1px 0 0;flex-shrink:0}
 .flt-row i{color:var(--muted)}
+
+/* ===== v4.0: entradas, cierre en directo ===== */
+#liveStatsOverlay{overscroll-behavior:contain}
+#closeLiveStatsBtn{min-height:44px;min-width:96px;font-size:14px}
+#inningModal{align-items:flex-start;overflow-y:auto;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#inningModal .modal-card{margin:auto;width:100%}
+.im-block{margin:0 0 14px}
+.im-label{font-size:12px;font-weight:800;color:var(--muted);margin:0 0 6px}
+.im-seg{display:flex;gap:8px}
+.im-seg.im-stack{flex-direction:column}
+.im-seg button{flex:1;min-height:46px;padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--green);font-weight:800;font-size:14px;line-height:1.2}
+.im-seg button.on{background:var(--green);border-color:var(--green);color:#fff}
+.im-seg button:disabled{opacity:.35}
+.im-outs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:13px;color:var(--muted);font-weight:700}
+.im-outs .im-seg{flex:0 0 auto}
+.im-outs .im-seg button{min-width:54px;flex:0 0 auto}
+.im-runs{display:flex;align-items:center;justify-content:center;gap:16px}
+.im-runs button{min-width:60px;min-height:52px;font-size:24px;border-radius:14px}
+.im-runs b{min-width:46px;text-align:center;font-size:30px;color:var(--green)}
+.inn-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;margin-left:6px;line-height:1.5}
+.inn-tag.ok{background:#dcfce7;color:#166534}
+.inn-tag.part{background:#fef3c7;color:#92400e}
 </style>
 </head>
 <body>
@@ -509,6 +531,7 @@ html:has(#matchModeScreen.active),body:has(#matchModeScreen.active){overflow:hid
    <div style="flex:1"><div class="label">Campo de juego</div><input id="gameField" placeholder="Ej. Campo municipal"></div>
   </div>
   <div style="margin-bottom:10px"><div class="label">Torneo / Competición</div><input id="tournamentName" placeholder="Ej. Liga catalana, Copa..." ></div>
+   <div style="margin-top:10px"><div class="label">Entró a lanzar en la entrada</div><input id="startInning" type="number" min="1" max="15" inputmode="numeric" style="max-width:120px"></div>
   </details>
   <div class="stats">
    <div class="stat" id="totalStat"><strong id="total">0</strong><span>Total pitcheos</span><small class="stat-sub" id="totalWarmupSub">Incl. warm-up: 0</small></div>
@@ -851,8 +874,8 @@ html:has(#matchModeScreen.active),body:has(#matchModeScreen.active){overflow:hid
  </div>
 </div>
 
- <div class="modal-overlay" id="liveStatsOverlay" style="align-items:flex-start;overflow-y:auto;padding:12px">
-  <div style="width:100%;max-width:720px;margin:0 auto;background:var(--paper);border-radius:18px;padding:12px;max-height:calc(100vh - 24px);overflow-y:auto">
+ <div class="modal-overlay" id="liveStatsOverlay" style="align-items:flex-start;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left))">
+  <div style="width:100%;max-width:720px;margin:0 auto;background:var(--paper);border-radius:18px;padding:12px;max-height:calc(100vh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto">
    <div class="row" style="position:sticky;top:0;background:var(--paper);z-index:2;padding:4px 0 10px">
     <strong style="color:var(--green)">📊 Partido en directo</strong>
     <button class="secondary tiny" id="closeLiveStatsBtn">Cerrar ✕</button>
@@ -1037,6 +1060,31 @@ html:has(#matchModeScreen.active),body:has(#matchModeScreen.active){overflow:hid
    <button class="secondary" id="commentSkip">Sin comentario</button>
    <button class="primary" id="commentConfirm">Guardar comentario</button>
   </div>
+ </div>
+</div>
+
+<div class="modal-overlay" id="inningModal">
+ <div class="modal-card" style="max-width:420px;text-align:left">
+  <h3 id="imTitle" style="text-align:center;margin-bottom:2px">Entrada 1</h3>
+  <p id="imSub" style="text-align:center;margin:0 0 12px"></p>
+  <div class="im-block">
+   <div class="im-label">¿Cómo entró?</div>
+   <div class="im-seg" id="imEntry"><button type="button" data-v="start">Empezó la entrada</button><button type="button" data-v="mid">Entró a medias</button></div>
+   <div class="im-outs" id="imOutsIn" hidden><span>Eliminadas al entrar</span>
+    <div class="im-seg" id="imOutsInChips"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button></div></div>
+  </div>
+  <div class="im-block">
+   <div class="im-label">¿Cómo terminó?</div>
+   <div class="im-seg im-stack" id="imExit"><button type="button" data-v="complete">Completó la entrada (3 eliminadas)</button><button type="button" data-v="relieved">La cambiaron antes</button><button type="button" data-v="gameover">Terminó el partido</button></div>
+   <div class="im-outs" id="imOutsOut" hidden><span>Eliminadas al salir</span>
+    <div class="im-seg" id="imOutsOutChips"><button type="button" data-v="0">0</button><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button></div></div>
+  </div>
+  <div class="im-block">
+   <div class="im-label">Carreras mientras lanzaba</div>
+   <div class="im-runs"><button type="button" class="secondary" id="imRunsMinus" aria-label="Una carrera menos">−</button><b id="imRuns">0</b><button type="button" class="secondary" id="imRunsPlus" aria-label="Una carrera más">+</button></div>
+  </div>
+  <p id="imSummary" class="notice" style="margin:0 0 12px"></p>
+  <div class="modal-actions"><button class="secondary" id="imCancel">Cancelar</button><button class="primary" id="imOk">Guardar entrada</button></div>
  </div>
 </div>
 
@@ -2198,6 +2246,12 @@ function renderDots(containerId, maxDots, activeCount, activeClass){
  container.innerHTML = html;
 }
 
+$('startInning').onchange = () => {
+ if(state.events.length){ toast('Solo se puede cambiar antes del primer lanzamiento.'); render(); return; }
+ const v = Math.max(1, Math.min(15, parseInt($('startInning').value, 10) || 1));
+ state.inning = v; state.innings = {}; resetAtBat(); state.saved = false; saveCurrent(); render();
+};
+$('liveStatsOverlay').addEventListener('click', e => { if(e.target === $('liveStatsOverlay')) $('liveStatsOverlay').classList.remove('active'); });
 function warmupDelta(d){
  const cur = Number(state.extraWarmup[state.inning]) || 0;
  if(d < 0 && cur <= 0){ toast('No hay calentamientos extra en esta entrada.'); return; }
@@ -2295,6 +2349,7 @@ function render(){
   $('warmupBreakdownText').textContent = `Entrada ${state.inning}: ${baseThis} base${extraThis ? ' + ' + extraThis + ' extra' : ''} = ${baseThis + extraThis}${(idx < 0 && !extraThis) ? ' (se añaden al primer lanzamiento)' : ''} · Acumulado en el partido: ${warmupTotal}`;
   ['warmupExtraCount', 'mWarmupExtra'].forEach(id => { if($(id)) $(id).textContent = extraThis; });
   ['subWarmupBtn', 'mSubWarmup'].forEach(id => { if($(id)) $(id).disabled = extraThis <= 0; });
+  if($('startInning')){ const si = $('startInning'); si.value = state.events.length ? Math.min(...state.events.map(e => Number(e.inning) || 1)) : state.inning; si.disabled = state.events.length > 0; }
   if($('matchCtaSub')) $('matchCtaSub').textContent = state.events.length ? `Entrada ${state.inning} · ${state.events.length} lanzamientos registrados` : 'Toca para empezar a registrar';
   updateGameInfoSummary();
  }
@@ -2402,6 +2457,7 @@ function askReachedBase(){
 async function addPitch(type){
  if(atBatPromptPending) return;
  redoStack=null;
+ if(state.innings[state.inning]) delete state.innings[state.inning]; // si sigue lanzando, la entrada vuelve a estar abierta
  state.homeTeam=$('homeTeam').value.trim();
  state.awayTeam=$('awayTeam').value.trim();
  state.pitcherTeamSide=$('pitcherTeamSide').value;
@@ -2439,16 +2495,111 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 document.querySelectorAll('[data-event]').forEach(b=>b.addEventListener('click',()=>addPitch(b.dataset.event)));
 ['gameDate','gameTime','pitcher','gameField','tournamentName','homeTeam','awayTeam','pitcherTeamSide'].forEach(id=>$(id).addEventListener('change',()=>{state.date=$('gameDate').value;state.time=$('gameTime').value;state.pitcher=$('pitcher').value;state.gameField=$('gameField').value.trim();state.tournamentName=$('tournamentName').value.trim();state.homeTeam=$('homeTeam').value.trim();state.awayTeam=$('awayTeam').value.trim();state.pitcherTeamSide=$('pitcherTeamSide').value;state.saved=false;saveCurrent()}));
 
-function doNextInning(){
- state.innings[state.inning]={
-  pitches:inningEvents(state.inning).length,
-  balls:inningEvents(state.inning).filter(e=>isBallEvent(e.type)).length,
-  strikes:inningEvents(state.inning).filter(e=>isGoodPitch(e.type)).length,
-  fouls:inningEvents(state.inning).filter(e=>e.type==='Foul').length
- };
- state.inning++; resetAtBat(); state.saved=false; render();
+const inningClass = m => !m ? 'unknown' : ((m.entry === 'start' && m.exit === 'complete') ? 'complete' : 'partial');
+const fmtIP = outs => `${Math.floor(outs / 3)}.${outs % 3}`;
+function innTag(inningsObj, n){
+ const m = inningsObj && inningsObj[n] && inningsObj[n].meta;
+ if(!m) return '';
+ const runs = Number(m.runs) || 0;
+ const runsTxt = `${runs} carrera${runs === 1 ? '' : 's'}`;
+ if(inningClass(m) === 'complete') return `<span class="inn-tag ok">✓ completa · ${runsTxt}</span>`;
+ const parts = [];
+ if(m.entry === 'mid') parts.push(`entró a medias (${m.outsIn} elim.)`);
+ if(m.exit === 'relieved') parts.push(`la cambiaron (${m.outsOut} elim.)`);
+ if(m.exit === 'gameover') parts.push('terminó el partido');
+ if(m.exit === 'complete' && m.entry === 'mid') parts.push('completó');
+ return `<span class="inn-tag part">◐ parcial: ${parts.join(' · ')} · ${runsTxt}</span>`;
 }
-
+function snapshotInning(n, meta){
+ const ev = inningEvents(n);
+ const snap = {
+  pitches: ev.length,
+  balls: ev.filter(e => isBallEvent(e.type)).length,
+  strikes: ev.filter(e => isGoodPitch(e.type)).length,
+  fouls: ev.filter(e => e.type === 'Foul').length
+ };
+ if(meta) snap.meta = meta;
+ state.innings[n] = snap;
+}
+// Pregunta cómo entró y cómo terminó la entrada y cuántas carreras entraron. Devuelve el meta o null si se cancela.
+function askInningMeta(n, isLast){
+ return new Promise(resolve => {
+  const ov = $('inningModal');
+  const st = { entry: 'start', outsIn: 0, exit: 'complete', outsOut: 3, runs: 0 };
+  const ev = inningEvents(n);
+  $('imTitle').textContent = `Entrada ${n}`;
+  $('imSub').textContent = `${ev.length} lanzamiento${ev.length === 1 ? '' : 's'}${isLast ? ' · última entrada del partido' : ''}`;
+  const btns = id => [...$(id).querySelectorAll('button')];
+  const paint = () => {
+   btns('imEntry').forEach(b => b.classList.toggle('on', b.dataset.v === st.entry));
+   $('imOutsIn').hidden = st.entry !== 'mid';
+   btns('imOutsInChips').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === st.outsIn));
+   btns('imExit').forEach(b => b.classList.toggle('on', b.dataset.v === st.exit));
+   $('imOutsOut').hidden = st.exit === 'complete';
+   btns('imOutsOutChips').forEach(b => { const v = Number(b.dataset.v); b.disabled = v < st.outsIn; b.classList.toggle('on', v === st.outsOut); });
+   $('imRuns').textContent = st.runs;
+   $('imSummary').textContent = inningClass({ entry: st.entry, exit: st.exit }) === 'complete'
+    ? '✓ Entrada completa: cuenta en los promedios por entrada.'
+    : '◐ Entrada parcial: sus lanzamientos cuentan en los porcentajes, pero no en los promedios por entrada.';
+  };
+  const done = v => {
+   ov.classList.remove('active');
+   ['imEntry', 'imOutsInChips', 'imExit', 'imOutsOutChips'].forEach(id => btns(id).forEach(b => { b.onclick = null; }));
+   $('imRunsMinus').onclick = $('imRunsPlus').onclick = $('imOk').onclick = $('imCancel').onclick = null;
+   resolve(v);
+  };
+  btns('imEntry').forEach(b => b.onclick = () => {
+   st.entry = b.dataset.v;
+   st.outsIn = st.entry === 'mid' ? Math.max(1, st.outsIn) : 0;
+   if(st.exit !== 'complete' && st.outsOut < st.outsIn) st.outsOut = st.outsIn;
+   paint();
+  });
+  btns('imOutsInChips').forEach(b => b.onclick = () => {
+   st.outsIn = Number(b.dataset.v);
+   if(st.exit !== 'complete' && st.outsOut < st.outsIn) st.outsOut = st.outsIn;
+   paint();
+  });
+  btns('imExit').forEach(b => b.onclick = () => {
+   st.exit = b.dataset.v;
+   st.outsOut = st.exit === 'complete' ? 3 : Math.max(st.outsIn, Math.min(2, st.outsOut === 3 ? st.outsIn : st.outsOut));
+   paint();
+  });
+  btns('imOutsOutChips').forEach(b => b.onclick = () => { st.outsOut = Number(b.dataset.v); paint(); });
+  $('imRunsMinus').onclick = () => { st.runs = Math.max(0, st.runs - 1); paint(); };
+  $('imRunsPlus').onclick = () => { st.runs = Math.min(30, st.runs + 1); paint(); };
+  $('imCancel').onclick = () => done(null);
+  $('imOk').onclick = () => done({
+   entry: st.entry,
+   outsIn: st.entry === 'start' ? 0 : st.outsIn,
+   exit: st.exit,
+   outsOut: st.exit === 'complete' ? 3 : st.outsOut,
+   runs: st.runs
+  });
+  paint();
+  ov.classList.add('active');
+ });
+}
+async function doNextInning(){
+ const n = state.inning;
+ let meta = null;
+ if(inningEvents(n).length > 0){
+  meta = await askInningMeta(n, false);
+  if(!meta) return;
+ }
+ snapshotInning(n, meta);
+ state.inning++; resetAtBat(); state.saved = false; render();
+}
+// Al guardar el partido hay que cerrar también la última entrada
+async function ensureLastInningMeta(){
+ const n = state.inning;
+ if(!inningEvents(n).length) return true;
+ if(state.innings[n] && state.innings[n].meta) return true;
+ const meta = await askInningMeta(n, true);
+ if(!meta) return false;
+ snapshotInning(n, meta);
+ saveCurrent();
+ return true;
+}
 $('nextInning').onclick = doNextInning;
 $('mNextInning').onclick = doNextInning;
 
@@ -2498,8 +2649,8 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
  const badPct = stats.actualPitches > 0 ? (badCount / stats.actualPitches * 100).toFixed(1) : '0.0';
  const ballsPct = stats.actualPitches > 0 ? ((isBasic ? stats.badPitches : stats.balls) / stats.actualPitches * 100).toFixed(1) : '0.0';
 
- const inningRecords = intra.rows.map(r => ({
-  label: `Inn ${r.inning}`,
+ const inningRecords = intra.rows.filter(r => r.pitches > 0).map(r => ({
+  label: `Inn ${r.inning}${r.partial ? '*' : ''}`,
   strikes_pct: r.effPct,
   all_good_pct: r.allGoodPct,
   bad_pct: r.pitches > 0 ? (r.ballsAndHbp / r.pitches) * 100 : null,
@@ -2514,6 +2665,7 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
   reachedBases: r.reachedBases,
   notReachedBases: r.notReachedBases,
   total_pitches: r.pitches,
+  actualPitches: r.pitches,
   pitches_per_inn_no_warmup: r.pitches
  }));
 
@@ -2534,6 +2686,7 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
   reachedBases: (stats.isBasic || stats.isSimple) ? 0 : (ab.reachedBase || 0),
   notReachedBases: (stats.isBasic || stats.isSimple) ? 0 : (ab.notReachedBase || 0),
   total_pitches: ab.pitches,
+  actualPitches: ab.pitches,
   pitches_per_inn_no_warmup: ab.pitches
  }));
 
@@ -2554,6 +2707,7 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
   reachedBases: stats.reachedBases || 0,
   notReachedBases: stats.notReachedBases || 0,
   total_pitches: stats.totalPitches,
+  actualPitches: stats.actualPitches,
   pitches_per_inn_no_warmup: stats.pitchesPerInningNoWarmup
  };
 
@@ -2586,7 +2740,7 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
  else if(dState.metric === 'reached_bases') barColor = '#a66b0b';
  else if(dState.metric === 'all_good_vol' || dState.metric === 'all_good_pct') barColor = '#059669';
  else if(dState.metric === 'bad_pct' || dState.metric === 'balls_pct' || dState.metric === 'not_reached_bases') barColor = '#dc2626';
- else if(dState.metric === 'total_pitches' || dState.metric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
+ else if(dState.metric === 'total_pitches' || dState.metric === 'actual_pitches' || dState.metric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
 
  let detailGroupedSeries = null;
  if(dState.metric === 'good_vs_bad'){
@@ -2630,21 +2784,21 @@ function renderLiveOnlyStats(liveGame, containerId='liveCareerStatsContainer'){
   <div class="career-kpi-grid">
    <div class="career-kpi"><strong>${stats.totalPitches}</strong><span>Total pitcheos</span><small>${stats.actualPitches} juego + ${stats.warmupPitches} warm</small></div>
    <div class="career-kpi"><strong>${stats.uniqueInnings}</strong><span>Entradas</span><small>Con pitcheos</small></div>
-   <div class="career-kpi"><strong>${stats.pitchesPerInningNoWarmup}</strong><span>Pitcheos/inn</span><small>Sin warm-up</small></div>
+   <div class="career-kpi"><strong>${stats.pitchesPerInningNoWarmup ?? '--'}</strong><span>Pitcheos/inn</span><small>Sin warm-up</small></div>
   </div>
  ` : (isBasic ? `
   <div class="career-kpi-grid">
    <div class="career-kpi"><strong>${stats.totalPitches}</strong><span>Total pitcheos</span><small>${stats.actualPitches} juego + ${stats.warmupPitches} warm</small></div>
    <div class="career-kpi"><strong>${stats.goodPitches}</strong><span>Bolas buenas</span><small>${allGoodPct}% del partido</small></div>
    <div class="career-kpi"><strong>${stats.badPitches}</strong><span>Bolas malas</span><small>${badPct}% del partido</small></div>
-   <div class="career-kpi"><strong>${stats.uniqueInnings}</strong><span>Entradas</span><small>${stats.pitchesPerInningNoWarmup}/inn</small></div>
+   <div class="career-kpi"><strong>${stats.uniqueInnings}</strong><span>Entradas</span><small>${stats.pitchesPerInningNoWarmup ?? '--'}/inn</small></div>
    <div class="career-kpi"><strong>${stats.reachedBases||0}</strong><span>Envasadas</span><small>Llegaron a base</small></div>
    <div class="career-kpi"><strong>${stats.maxSpeed > 0 ? stats.maxSpeed + ' mph' : '--'}</strong><span>Vel. máx</span><small>${stats.avgSpeed > 0 ? 'Media: ' + stats.avgSpeed + ' mph' : 'Sin vídeo'}</small></div>
   </div>
  ` : `
   <div class="career-kpi-grid">
    <div class="career-kpi"><strong>${stats.totalPitches}</strong><span>Total pitcheos</span><small>${stats.actualPitches} juego + ${stats.warmupPitches} warm</small></div>
-   <div class="career-kpi"><strong>${stats.totalTurns}</strong><span>Turnos</span><small>${stats.pitchesPerInningNoWarmup}/inn</small></div>
+   <div class="career-kpi"><strong>${stats.totalTurns}</strong><span>Turnos</span><small>${stats.pitchesPerInningNoWarmup ?? '--'}/inn</small></div>
    <div class="career-kpi"><strong>${strikesPct}%</strong><span>% Strikes</span><small>${stats.strikes} strikes</small></div>
    <div class="career-kpi"><strong>${allGoodPct}%</strong><span>% Todo bueno</span><small>${stats.allGood} (H+F+S)</small></div>
    <div class="career-kpi"><strong>${badPct}%</strong><span>% Todo lo malo</span><small>${badCount} (Bolas+HBP)</small></div>
@@ -2928,8 +3082,13 @@ function getGameIntraInningBreakdown(events, inningsObj){
 
  const rows = orderedInnings.map(inn => {
   const innEvts = evts.filter(e => e.inning === inn);
-  return analyzeInningSequence(innEvts, inn);
+  const row = analyzeInningSequence(innEvts, inn);
+  const m = inningsObj && inningsObj[inn] && inningsObj[inn].meta;
+  row.meta = m || null;
+  row.partial = !!m && !(m.entry === 'start' && m.exit === 'complete');
+  return row;
  });
+ const dRows = rows.filter(r => !r.partial);
 
  const totalStrikes = rows.reduce((a,r) => a + r.strikes, 0);
  const totalAllGood = rows.reduce((a,r) => a + r.allGood, 0);
@@ -2941,22 +3100,22 @@ function getGameIntraInningBreakdown(events, inningsObj){
  const inningsStartingWith2PlusBalls = rows.filter(r => r.first3Balls >= 2).length;
 
  let diagnosis = 'Sin suficientes entradas registradas para evaluar tendencia intra-partido.';
- if(rows.length >= 2 && gameAvgEff !== null){
-  const firstInn = rows[0];
-  const lastInn = rows[rows.length - 1];
-  const midRows = rows.slice(1, rows.length >= 4 ? -1 : undefined);
+ if(dRows.length >= 2 && gameAvgEff !== null){
+  const firstInn = dRows[0];
+  const lastInn = dRows[dRows.length - 1];
+  const midRows = dRows.slice(1, dRows.length >= 4 ? -1 : undefined);
   const midAvg = midRows.length && midRows.some(r => r.pitches > 0)
    ? (midRows.reduce((s,r) => s + r.strikes, 0) / Math.max(1, midRows.reduce((s,r) => s + r.pitches, 0))) * 100
    : gameAvgEff;
 
   const notes = [];
   if(firstInn.pitches > 0 && firstInn.effPct !== null && (firstInn.effPct - gameAvgEff) <= -10){
-   notes.push(`Arranque frío en 1.ª entrada (${firstInn.effPct.toFixed(0)}% vs ${gameAvgEff.toFixed(0)}% del partido)`);
+   notes.push(`Arranque frío en la ${firstInn.inning}.ª entrada (${firstInn.effPct.toFixed(0)}% vs ${gameAvgEff.toFixed(0)}% del partido)`);
   } else if(firstInn.pitches > 0 && firstInn.effPct !== null && (firstInn.effPct - gameAvgEff) >= 10){
-   notes.push(`Arranque fuerte en 1.ª entrada (${firstInn.effPct.toFixed(0)}%)`);
+   notes.push(`Arranque fuerte en la ${firstInn.inning}.ª entrada (${firstInn.effPct.toFixed(0)}%)`);
   }
 
-  if(rows.length >= 3 && lastInn.pitches > 0 && lastInn.effPct !== null && (lastInn.effPct - midAvg) <= -12){
+  if(dRows.length >= 3 && lastInn.pitches > 0 && lastInn.effPct !== null && (lastInn.effPct - midAvg) <= -12){
    notes.push(`Caída en el tramo final (${lastInn.inning}.ª entrada a ${lastInn.effPct.toFixed(0)}%)`);
   }
 
@@ -3003,7 +3162,25 @@ function getGameComputedStats(events, inningsObj, extraWarmupObj){
   const hbps = (events||[]).filter(e=>isHbpEv(e.type)).length;
   const allGood = (events||[]).filter(e=>isAllGoodPitch(normType(e.type))).length;
   const uniqueInnings = new Set((events||[]).map(e => e.inning)).size;
-  const pitchesPerInningNoWarmup = uniqueInnings > 0 ? Number((actualPitches / uniqueInnings).toFixed(1)) : 0;
+  // Entradas completas / parciales (solo si se registraron al cerrar cada entrada)
+  const innPitches = {};
+  (events||[]).forEach(e => { const n = Number(e.inning) || 1; innPitches[n] = (innPitches[n] || 0) + 1; });
+  const metaOf = n => (inningsObj && inningsObj[n] && inningsObj[n].meta) || null;
+  const clsOf = n => { const m = metaOf(n); return !m ? 'unknown' : ((m.entry === 'start' && m.exit === 'complete') ? 'complete' : 'partial'); };
+  const pitchedNums = Object.keys(innPitches).map(Number);
+  const completeInnings = pitchedNums.filter(n => clsOf(n) === 'complete').length;
+  const partialInnings = pitchedNums.filter(n => clsOf(n) === 'partial').length;
+  const unclassifiedInnings = pitchedNums.filter(n => clsOf(n) === 'unknown').length;
+  const usableInnings = pitchedNums.filter(n => clsOf(n) !== 'partial');
+  let pitchesPerInningNoWarmup;
+  if(completeInnings + partialInnings === 0){
+   pitchesPerInningNoWarmup = uniqueInnings > 0 ? Number((actualPitches / uniqueInnings).toFixed(1)) : 0;   // como antes (partido sin clasificar)
+  } else {
+   pitchesPerInningNoWarmup = usableInnings.length ? Number((usableInnings.reduce((s, n) => s + innPitches[n], 0) / usableInnings.length).toFixed(1)) : null;
+  }
+  const allClassified = pitchedNums.length > 0 && unclassifiedInnings === 0;
+  const outsRecorded = allClassified ? pitchedNums.reduce((s, n) => { const m = metaOf(n); return s + Math.max(0, (Number(m.outsOut) || 0) - (Number(m.outsIn) || 0)); }, 0) : null;
+  const runsAllowed = allClassified ? pitchedNums.reduce((s, n) => s + (Number(metaOf(n).runs) || 0), 0) : null;
   
   let totalTurns = 0;
   const inningMaxTurns = {};
@@ -3022,7 +3199,7 @@ function getGameComputedStats(events, inningsObj, extraWarmupObj){
   const reachedBases = countReachedBase(events);
   const atBatBreakdown = getAtBatSequenceBreakdown(events);
   const notReachedBases = (isBasic || isSimple) ? 0 : atBatBreakdown.reduce((sum, ab)=>sum + (ab.notReachedBase||0), 0);
-  return {totalPitches, actualPitches, warmupPitches, warmupByInning:warmup.byInning, balls, strikes, fouls, hits, hbps, allGood, ks, bbs, reachedBases, notReachedBases, uniqueInnings, pitchesPerInningNoWarmup, totalTurns, isBasic, isSimple, goodPitches, badPitches, maxSpeed, avgSpeed};
+  return {totalPitches, actualPitches, warmupPitches, warmupByInning:warmup.byInning, balls, strikes, fouls, hits, hbps, allGood, ks, bbs, reachedBases, notReachedBases, uniqueInnings, pitchesPerInningNoWarmup, completeInnings, partialInnings, unclassifiedInnings, outsRecorded, runsAllowed, totalTurns, isBasic, isSimple, goodPitches, badPitches, maxSpeed, avgSpeed};
 }
 
 async function gameObjWithScore(){
@@ -3080,6 +3257,7 @@ function gameIdentity(g){
  return [g.date||'',g.time||'',(g.homeTeam||'').trim().toLowerCase(),(g.awayTeam||'').trim().toLowerCase(),(g.pitcher||'').trim().toLowerCase(),(g.gameField||'').trim().toLowerCase(),(g.tournamentName||'').trim().toLowerCase()].join('|');
 }
 async function performSaveGame(){
+ if(!(await ensureLastInningMeta())) return false;
  const g=await gameObjWithScore();
  const key=gameIdentity(g);
  const idx=history.findIndex(x=>x.id===(state.savedGameId||g.id) || (x.gameKey && x.gameKey===key) || (!x.gameKey && gameIdentity(x)===key));
@@ -3136,7 +3314,7 @@ $('newGame').onclick=async()=>{
 // =========================================================================
 const METRIC_GROUPS = [
  ['🎯 Control (porcentajes)', [['strikes_pct','% Strikes'],['all_good_pct','% Todo bueno'],['fps_pct','% 1.er strike'],['balls_pct','% Bolas'],['bad_pct','% Todo malo']]],
- ['⚾ Lanzamientos', [['strikes_vol','Strikes'],['fouls_hits','Fouls+Hits'],['all_good_vol','Todo bueno'],['balls_hbp','Bolas+HBP'],['total_pitches','Total'],['pitches_per_inn_no_warmup','Por entrada']]],
+ ['⚾ Lanzamientos', [['strikes_vol','Strikes'],['fouls_hits','Fouls+Hits'],['all_good_vol','Todo bueno'],['balls_hbp','Bolas+HBP'],['actual_pitches','Pitcheos (sin calent.)'],['total_pitches','Total con calent.'],['pitches_per_inn_no_warmup','Por entrada']]],
  ['🧢 Turnos y bateadoras', [['strikeouts','Ponches (K)'],['walks','Bases x bola'],['hits_vol','Hits'],['reached_bases','Envasadas'],['not_reached_bases','No envasadas']]],
  ['⚖️ Comparar', [['good_vs_bad','🟢🔴 Buenas vs Malas'],['k_bb_hit','🎯 K / BB / Hits']]],
  ['💨 Velocidad', [['avg_speed','Media (mph)'],['max_speed','Máxima (mph)']]]
@@ -3272,7 +3450,8 @@ function buildSvgEvolutionChart(points, opts){
  }
 
  svg += `</svg>`;
- return `<div class="svg-chart-scroll">${svg}</div>`;
+ const hasPartial = (points || []).some(p => String(p.label || '').endsWith('*'));
+ return `<div class="svg-chart-scroll">${svg}</div>${hasPartial ? '<div class="muted" style="font-size:11px;margin-top:4px">* Entrada parcial: no entra en los promedios por entrada.</div>' : ''}`;
 }
 
 function getGoodBadPairFromRecord(rec){
@@ -3316,6 +3495,7 @@ function getMetricValueFromRecord(rec, metric){
  if(metric === 'all_good_vol') return rec.allGood ?? rec.all_good_vol ?? null;
  if(metric === 'balls_hbp') return (rec.ballsAndHbp !== undefined ? rec.ballsAndHbp : (rec.ballsPlusHbp !== undefined ? rec.ballsPlusHbp : (rec.balls_hbp ?? null)));
  if(metric === 'total_pitches') return rec.totalPitches ?? rec.total_pitches ?? null;
+ if(metric === 'actual_pitches') return rec.actualPitches ?? rec.avgPitches ?? null;
  if(metric === 'pitches_per_inn_no_warmup') return rec.pitchesPerInningNoWarmup ?? rec.pitches_per_inn_no_warmup ?? null;
  if(metric === 'fps_pct') return (rec.fpsPct !== undefined && rec.fpsPct !== null) ? rec.fpsPct : null;
  if(metric === 'avg_speed') return rec.avgSpeed > 0 ? rec.avgSpeed : null;
@@ -3344,7 +3524,8 @@ function getMetricLabel(metric){
   fouls_hits: 'Fouls+Hits',
   all_good_vol: 'Todo lo bueno (H+F+S)',
   balls_hbp: 'Bolas+Golpeados',
-  total_pitches: 'Total pitcheos',
+  total_pitches: 'Total con calentamiento',
+  actual_pitches: 'Pitcheos (sin calentamiento)',
   pitches_per_inn_no_warmup: 'Pitcheos/inn (sin warm-up)',
   fps_pct: '% Primer strike',
   avg_speed: 'Velocidad media (mph)',
@@ -3360,6 +3541,7 @@ function computeCareerAnalytics(sourceHistory=history){
  let actualPitches = 0;
  let warmupPitches = 0;
  let totalInnings = 0;
+ let completeInn = 0, partialInn = 0, unclassInn = 0, totalOuts = 0, totalRuns = 0, classifiedGames = 0;
  let totalTurns = 0;
  let totalKs = 0;
  let totalBBs = 0;
@@ -3394,6 +3576,8 @@ function computeCareerAnalytics(sourceHistory=history){
   actualPitches += s.actualPitches;
   warmupPitches += s.warmupPitches;
   totalInnings += s.uniqueInnings;
+  completeInn += s.completeInnings; partialInn += s.partialInnings; unclassInn += s.unclassifiedInnings;
+  if(s.outsRecorded !== null && s.outsRecorded !== undefined){ totalOuts += s.outsRecorded; totalRuns += (s.runsAllowed || 0); classifiedGames++; }
   const treatAsAdvanced = (g.mode === 'advanced') || (!isSimple && !isBasic);
   if(treatAsAdvanced){
    totalTurns += s.totalTurns;
@@ -3449,6 +3633,7 @@ function computeCareerAnalytics(sourceHistory=history){
 
   intra.rows.forEach(r => {
    if(r.pitches <= 0) return;
+   if(r.partial) return;
    if(!perInningAgg[r.inning]){
     perInningAgg[r.inning] = {
      inning: r.inning,
@@ -3528,6 +3713,7 @@ function computeCareerAnalytics(sourceHistory=history){
    rival: g.pitcherTeamSide === 'away' ? (g.homeTeam || matchName) : (g.awayTeam || matchName),
    pitcher: g.pitcher || 'Ari',
    totalPitches: s.totalPitches,
+   actualPitches: s.actualPitches,
    actualPitches: s.actualPitches,
    warmupPitches: s.warmupPitches,
    innings: s.uniqueInnings,
@@ -3646,6 +3832,7 @@ function computeCareerAnalytics(sourceHistory=history){
 
  return {
   totalGames, totalPitches, actualPitches, warmupPitches, totalInnings, totalTurns,
+  completeInn, partialInn, unclassInn, totalOuts, totalRuns, classifiedGames,
   totalKs, totalBBs, totalStrikes, totalBalls, totalFouls, totalHits, totalHBPs, totalReachedBases, totalNotReachedBases, totalAllGood,
   globalEffPct, globalAllGoodPct, globalBadPct, globalBallsPct, avgPitchesPerGame, avgKsPerGame, kPerBbRatio,
   recordMaxSpeed, recordMaxSpeedGame, globalAvgSpeed,
@@ -3776,7 +3963,7 @@ function renderCareerStats(sourceHistory=history, containerId='careerStatsContai
  else if(careerChartMetric === 'not_reached_bases') barColor = '#b63b35';
  else if(careerChartMetric === 'all_good_vol' || careerChartMetric === 'all_good_pct') barColor = '#059669';
  else if(careerChartMetric === 'bad_pct' || careerChartMetric === 'balls_pct') barColor = '#dc2626';
- else if(careerChartMetric === 'total_pitches' || careerChartMetric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
+ else if(careerChartMetric === 'total_pitches' || careerChartMetric === 'actual_pitches' || careerChartMetric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
  else if(careerChartMetric === 'fps_pct') barColor = '#059669';
  else if(careerChartMetric === 'avg_speed' || careerChartMetric === 'max_speed') barColor = '#7c3aed';
 
@@ -3819,7 +4006,7 @@ function renderCareerStats(sourceHistory=history, containerId='careerStatsContai
     <div class="inning-mini-card">
      <b>Entrada ${r.inning}ª (n=${r.gamesCount} part.)</b>
      <div>Strikes: <b>${r.effPct.toFixed(0)}%</b> · Todo bueno: <b>${r.allGoodPct.toFixed(0)}%</b></div>
-     <div>Pitcheos/inn: <b>${r.pitchesPerInningNoWarmup}</b> <span class="muted" style="font-size:10px">Sin warm-up (sí cuenta en el total)</span></div>
+     <div>Pitcheos/inn: <b>${r.pitchesPerInningNoWarmup ?? '--'}</b> <span class="muted" style="font-size:10px">Sin warm-up (sí cuenta en el total)</span></div>
       <div>Bolas+HBP: <b>${r.avgBallsAndHbp.toFixed(1)}</b> · F+H: <b>${r.avgFoulsAndHits.toFixed(1)}</b></div>
      <div>Envasadas: <b>${r.reachedBases.toFixed(1)}</b> · No envasadas: <b>${r.notReachedBases.toFixed(1)}</b></div>
      <div class="muted" style="font-size:11px">Máx racha: ${r.maxStrikesStreak}S / ${r.maxBallsStreak}B</div>
@@ -3830,7 +4017,7 @@ function renderCareerStats(sourceHistory=history, containerId='careerStatsContai
 
  const bestHtml = c.bestGames.length ? c.bestGames.map((g, i) => `
   <div class="top-game-row">
-   <div><b>${i+1}. ${esc(g.date)}</b> · ${esc(g.matchName)}<br><span class="muted">${g.totalPitches} pitcheos · ${g.pitchesPerInningNoWarmup}/inn · ${g.innings} inn${g.ks !== null ? ` · ${g.ks} K` : ''}</span></div>
+   <div><b>${i+1}. ${esc(g.date)}</b> · ${esc(g.matchName)}<br><span class="muted">${g.totalPitches} pitcheos · ${g.pitchesPerInningNoWarmup ?? '--'}/inn · ${g.innings} inn${g.ks !== null ? ` · ${g.ks} K` : ''}</span></div>
    <span class="evolution-badge evo-up" style="margin:0">${g.effPct.toFixed(1)}%</span>
   </div>
  `).join('') : '<div class="muted">Sin datos suficientes aún.</div>';
@@ -3846,6 +4033,8 @@ function renderCareerStats(sourceHistory=history, containerId='careerStatsContai
    <div class="career-kpi-grid">
     <div class="career-kpi"><strong>${c.totalPitches}</strong><span>Pitcheos Totales</span><small>${c.actualPitches} juego + ${c.warmupPitches} warm</small></div>
     <div class="career-kpi"><strong>${c.avgPitchesPerGame.toFixed(1)}</strong><span>Media / Partido</span><small>${c.totalInnings} entradas</small></div>
+    ${(c.completeInn + c.partialInn) > 0 ? `<div class="career-kpi"><strong>${c.completeInn} / ${c.partialInn}</strong><span>Entradas completas / parciales</span><small>${c.unclassInn ? c.unclassInn + ' sin clasificar · ' : ''}Las parciales no entran en promedios</small></div>` : ''}
+    ${c.classifiedGames > 0 ? `<div class="career-kpi"><strong>${c.totalRuns}</strong><span>Carreras permitidas</span><small>${c.totalOuts >= 3 ? (c.totalRuns * 7 / (c.totalOuts / 3)).toFixed(2) + ' por 7 entradas · ' : ''}${fmtIP(c.totalOuts)} IP</small></div>` : ''}
     <div class="career-kpi"><strong>${c.globalEffPct.toFixed(1)}%</strong><span>% Strikes</span><small>Todo bueno: ${c.globalAllGoodPct.toFixed(1)}%</small></div>
     <div class="career-kpi"><strong>${c.globalBadPct.toFixed(1)}%</strong><span>% Todo lo malo</span><small>Bolas + golpeadas (HBP)</small></div>
     <div class="career-kpi"><strong>${c.globalBallsPct.toFixed(1)}%</strong><span>% Bolas sin HBP</span><small>Solo bolas registradas</small></div>
@@ -3950,11 +4139,11 @@ function buildWhatsAppSummaryText(g, stats){
  if(g.tournamentName) text += `🏆 Torneo/Competición: ${g.tournamentName}\n`;
  if(stats.maxSpeed > 0) text += `⚡ Velocidad Máx: ${stats.maxSpeed} mph\n`;
  if(isSimple){
-  text += `• Total pitcheos: ${stats.totalPitches}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup} (Sin warm-up, sí cuenta en el total)\n`;
+  text += `• Total pitcheos: ${stats.totalPitches}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup ?? '--'} (Sin warm-up, sí cuenta en el total)\n`;
  } else if(isBasic){
-  text += `• Total pitcheos: ${stats.totalPitches}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup} (Sin warm-up, sí cuenta en el total)\n• Bolas buenas: ${stats.goodPitches}\n• Bolas malas: ${stats.badPitches}\n`;
+  text += `• Total pitcheos: ${stats.totalPitches}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup ?? '--'} (Sin warm-up, sí cuenta en el total)\n• Bolas buenas: ${stats.goodPitches}\n• Bolas malas: ${stats.badPitches}\n`;
  } else {
-  text += `• Total pitcheos: ${stats.totalPitches}\n• Turnos bateadores: ${stats.totalTurns}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup} (Sin warm-up, sí cuenta en el total)\n• Ponchados (K): ${stats.ks}\n• Strikes: ${stats.strikes} (${strikesPct}%)\n• Fouls+Hits: ${stats.fouls + stats.hits}\n• Todo lo bueno (H+F+S): ${stats.allGood} (${allGoodPct}%)\n• Bolas + HBP: ${stats.balls + stats.hbps}\n• Bases por bola (BB): ${stats.bbs}\n• Bateadoras envasadas: ${stats.reachedBases||0}\n• Bateadoras no envasadas: ${stats.notReachedBases||0}\n`;
+  text += `• Total pitcheos: ${stats.totalPitches}\n• Turnos bateadores: ${stats.totalTurns}\n• Innings pitcheando: ${stats.uniqueInnings}\n• Pitcheos/inn: ${stats.pitchesPerInningNoWarmup ?? '--'} (Sin warm-up, sí cuenta en el total)\n• Ponchados (K): ${stats.ks}\n• Strikes: ${stats.strikes} (${strikesPct}%)\n• Fouls+Hits: ${stats.fouls + stats.hits}\n• Todo lo bueno (H+F+S): ${stats.allGood} (${allGoodPct}%)\n• Bolas + HBP: ${stats.balls + stats.hbps}\n• Bases por bola (BB): ${stats.bbs}\n• Bateadoras envasadas: ${stats.reachedBases||0}\n• Bateadoras no envasadas: ${stats.notReachedBases||0}\n`;
  }
 
  if(g.comment) text += `\n📝 Comentario: ${g.comment}\n`;
@@ -3969,8 +4158,8 @@ function renderMatchDetailHtml(g){
  const atBats = getAtBatSequenceBreakdown(g.events||[]);
  const targetPct = getTargetGoodPct();
 
- const inningRecords = intra.rows.map(r => ({
-  label: `Inn ${r.inning}`,
+ const inningRecords = intra.rows.filter(r => r.pitches > 0).map(r => ({
+  label: `Inn ${r.inning}${r.partial ? '*' : ''}`,
   strikes_pct: r.effPct,
   all_good_pct: r.allGoodPct,
   bad_pct: r.pitches > 0 ? (r.ballsAndHbp / r.pitches) * 100 : null,
@@ -3985,6 +4174,7 @@ function renderMatchDetailHtml(g){
   reachedBases: r.reachedBases,
   notReachedBases: r.notReachedBases,
   total_pitches: r.pitches,
+  actualPitches: r.pitches,
   pitches_per_inn_no_warmup: r.pitches
  }));
 
@@ -4005,6 +4195,7 @@ function renderMatchDetailHtml(g){
   reachedBases: (stats.isBasic || stats.isSimple) ? 0 : (ab.reachedBase || 0),
   notReachedBases: (stats.isBasic || stats.isSimple) ? 0 : (ab.notReachedBase || 0),
   total_pitches: ab.pitches,
+  actualPitches: ab.pitches,
   pitches_per_inn_no_warmup: ab.pitches
  }));
 
@@ -4026,6 +4217,7 @@ function renderMatchDetailHtml(g){
   reachedBases: stats.reachedBases || 0,
   notReachedBases: stats.notReachedBases || 0,
   total_pitches: stats.totalPitches,
+  actualPitches: stats.actualPitches,
   pitches_per_inn_no_warmup: stats.pitchesPerInningNoWarmup
  };
  const activeRecs = dState.grouping === 'inning' ? inningRecords : (dState.grouping === 'game' ? [matchTotalRecord] : turnRecords);
@@ -4056,7 +4248,7 @@ function renderMatchDetailHtml(g){
  else if(dState.metric === 'strikeouts') barColor = '#7c3aed';
  else if(dState.metric === 'all_good_vol' || dState.metric === 'all_good_pct') barColor = '#059669';
  else if(dState.metric === 'bad_pct' || dState.metric === 'balls_pct' || dState.metric === 'not_reached_bases') barColor = '#dc2626';
- else if(dState.metric === 'total_pitches' || dState.metric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
+ else if(dState.metric === 'total_pitches' || dState.metric === 'actual_pitches' || dState.metric === 'pitches_per_inn_no_warmup') barColor = '#173c2d';
 
  let detailGroupedSeries = null;
  if(dState.metric === 'good_vs_bad'){
@@ -4108,12 +4300,12 @@ function renderMatchDetailHtml(g){
   <div style="margin-top:10px">
    <b>Rachas y arranque por entrada (en orden)</b>
    <ul class="log" style="margin-top:4px">
-    ${intra.rows.map(r => `<li><span><b>Entrada ${r.inning}</b> · Inicio (3 primeros): <b>${esc(r.first3Summary)}</b> · Máx rachas: <b>${r.maxBallsStreak}B</b> / <b>${r.maxStrikesStreak}S</b></span><b>${r.effPct !== null ? r.effPct.toFixed(0) + '%' : '-'}</b></li>`).join('')}
+    ${intra.rows.filter(r => r.pitches > 0).map(r => `<li><span><b>Entrada ${r.inning}</b>${r.partial ? ' <span class="inn-tag part">parcial</span>' : ''} · Inicio (3 primeros): <b>${esc(r.first3Summary)}</b> · Máx rachas: <b>${r.maxBallsStreak}B</b> / <b>${r.maxStrikesStreak}S</b></span><b>${r.effPct !== null ? r.effPct.toFixed(0) + '%' : '-'}</b></li>`).join('')}
    </ul>
   </div>
  ` : '';
 
- const totals=(g.inningTotals||[]).map(i=>`<li><span>Entrada ${i.inning}</span><b>${i.pitches} pitcheos · B: ${i.balls} · S: ${i.strikes} · F: ${i.fouls} · Hits: ${i.hits??(g.events||[]).filter(e=>e.inning===i.inning&&isHit(e.type)).length}</b></li>`).join('');
+ const totals=(g.inningTotals||[]).filter(i=>i.pitches>0).map(i=>`<li><span>Entrada ${i.inning}${innTag(g.innings, i.inning)}</span><b>${i.pitches} pitcheos · B: ${i.balls} · S: ${i.strikes} · F: ${i.fouls} · Hits: ${i.hits??(g.events||[]).filter(e=>e.inning===i.inning&&isHit(e.type)).length}</b></li>`).join('');
  const innings=[...new Set((g.events||[]).map(e=>e.inning))].sort((a,b)=>a-b);
  const eventDetails=innings.map(n=>`<div style="margin-top:8px"><b>Entrada ${n} · Lanzamientos registrados</b><ul class="log">${(g.events||[]).filter(e=>e.inning===n).map(e=>`<li><span>${esc(e.type)}${e.speed?` · ${e.speed} mph`:''}</span><b>#${e.num||''}</b></li>`).join('')}</ul></div>`).join('');
  return `<div style="background:#f2f5ef;padding:10px;border-radius:10px;font-size:13px">${chartBlock}${streaksHtml}<div style="margin-top:10px"><b>Resumen por entrada</b> <span class="muted" style="font-size:11px">(Sin warm-up · Total partido: ${stats.totalPitches})</span><ul class="log" style="margin-top:6px">${totals}</ul></div>${eventDetails}</div>`;
@@ -4192,7 +4384,7 @@ function renderHistory(){
   let speedBadge = stats.maxSpeed > 0 ? `<div style="margin-top:4px;font-size:12px;font-weight:700;color:#6b21a8">⚡ Velocidad Máx: ${stats.maxSpeed} mph (Med: ${stats.avgSpeed} mph)</div>` : '';
   let scoreBadge = g.finalScore ? `<div style="margin-top:4px;font-size:13px;font-weight:800;color:var(--green)">🏆 Resultado final: ${esc(g.finalScore)}</div>` : '';
   let gameMeta = [g.gameField ? `📍 Campo: ${esc(g.gameField)}` : '', g.tournamentName ? `🏆 Torneo: ${esc(g.tournamentName)}` : ''].filter(Boolean).join(' &nbsp;·&nbsp; ');
-  let warmupHtml = `<div class="vs-grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px"><div class="vs-box vs-purple"><span>Warm-up</span><strong>${stats.warmupPitches}</strong><small>Solo en total</small></div><div class="vs-box vs-blue"><span>Pitcheos/inn</span><strong>${stats.pitchesPerInningNoWarmup}</strong><small>Sin warm-up (sí cuenta en el total)</small></div><div class="vs-box vs-green"><span>Total partido</span><strong>${stats.totalPitches}</strong><small>Incl. warm-up</small></div></div>`;
+  let warmupHtml = `<div class="vs-grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px"><div class="vs-box vs-purple"><span>Warm-up</span><strong>${stats.warmupPitches}</strong><small>Solo en total</small></div><div class="vs-box vs-blue"><span>Pitcheos/inn</span><strong>${stats.pitchesPerInningNoWarmup ?? '--'}</strong><small>Sin warm-up (sí cuenta en el total)</small></div><div class="vs-box vs-green"><span>Total partido</span><strong>${stats.totalPitches}</strong><small>Incl. warm-up</small></div></div>`;
   let commentHtml = g.comment ? `<div style="margin-top:10px;background:#f7f8f5;border-radius:10px;padding:10px;font-size:13px;white-space:pre-wrap"><b>📝 Comentario:</b><br>${esc(g.comment)}</div>` : '';
 
   let gridHtml = '';
